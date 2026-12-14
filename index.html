@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Teknisi</title>
+<meta name="description" content="Laporan Pekerjaan Teknisi - Jalan Tol Cibitung - Cilincing">
+<meta name="theme-color" content="#F6F3EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Laporan Teknisi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{--bg:#F6F3EE;--ink:#1D1B18;--soft:#6B645B;--or:#C2410C}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column}
+  #app{flex:1;width:100%;border:0;display:block;background:var(--bg)}
+  .layar{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);text-align:center;padding:24px;z-index:5}
+  .layar img{width:120px;height:120px;border-radius:24px}
+  .layar h1{font-size:20px;margin:6px 0 0;letter-spacing:.02em}
+  .layar p{margin:0;color:var(--soft);font-size:15px;max-width:320px;line-height:1.45}
+  .putar{width:28px;height:28px;border:3px solid #E5DDD1;border-top-color:var(--or);border-radius:50%;animation:p 1s linear infinite;margin-top:6px}
+  @keyframes p{to{transform:rotate(360deg)}}
+  .btn{background:var(--or);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:600;cursor:pointer}
+  [hidden]{display:none!important}
+  #pasang{display:flex;align-items:center;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E5DDD1;font-size:14px;line-height:1.35}
+  #pasang img{width:36px;height:36px;border-radius:8px;flex:none}
+  #pasang span{flex:1}
+  #pasang .btn{padding:9px 14px;font-size:14px}
+  #pasang .x{background:none;border:0;font-size:22px;color:var(--soft);cursor:pointer;padding:4px 6px}
+</style>
+</head>
+<body>
+<iframe id="app" title="Laporan Pekerjaan Teknisi" allow="camera; geolocation; clipboard-write"></iframe>
+
+<div id="muat" class="layar">
+  <img src="icons/icon-192.png" alt="Logo CTP Tollways">
+  <h1>LAPORAN PEKERJAAN TEKNISI</h1>
+  <p>Jalan Tol Cibitung - Cilincing</p>
+  <div class="putar" aria-label="Memuat"></div>
+</div>
+
+<div id="offline" class="layar" hidden>
+  <img src="icons/icon-192.png" alt="Logo CTP Tollways">
+  <h1>Tidak ada koneksi internet</h1>
+  <p>Aplikasi butuh internet untuk mengirim laporan. Cek sinyal atau data seluler, lalu coba lagi.</p>
+  <button class="btn" id="ulang" type="button">Coba lagi</button>
+</div>
+
+<div id="pasang" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <span id="pasangTeks">Pasang aplikasi ini di perangkat kamu supaya lebih cepat dibuka.</span>
+  <button class="btn" id="pasangBtn" type="button" hidden>Pasang</button>
+  <button class="x" id="pasangTutup" type="button" aria-label="Tutup">×</button>
+</div>
+
+<script>
+  // Alamat aplikasi Google Apps Script (data tetap masuk ke Google Sheets dan Drive)
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbze1U7XCrVWXlbMH2GQR_5mNdWJdBS2pqbAXhrj7scUogY616sgEXANskajP9Fn8X1nrA/exec';
+
+  var app = document.getElementById('app'), muat = document.getElementById('muat'), off = document.getElementById('offline');
+  function buka() {
+    if (!navigator.onLine) { muat.hidden = true; off.hidden = false; return; }
+    off.hidden = true; muat.hidden = false;
+    app.src = APP_URL;
+  }
+  app.addEventListener('load', function () { if (app.src) muat.hidden = true; });
+  document.getElementById('ulang').onclick = buka;
+  window.addEventListener('online', function () { if (!off.hidden) buka(); });
+  buka();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  // Ajakan pasang aplikasi (hanya saat dibuka di browser, bukan dari ikon yang sudah terpasang)
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var bar = document.getElementById('pasang'), btn = document.getElementById('pasangBtn'), teks = document.getElementById('pasangTeks');
+  var tutup = false; try { tutup = localStorage.getItem('pasangTutup') === '1'; } catch (e) {}
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var nanti = null;
+  if (!standalone && !tutup) {
+    if (ios) { teks.innerHTML = 'Pasang di iPhone: buka di <b>Safari</b>, tekan <b>Bagikan</b>, lalu <b>Tambah ke Layar Utama</b>.'; bar.hidden = false; }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); nanti = e; btn.hidden = false; bar.hidden = false; });
+  }
+  btn.onclick = function () { if (!nanti) return; nanti.prompt(); nanti.userChoice.then(function () { nanti = null; bar.hidden = true; }); };
+  document.getElementById('pasangTutup').onclick = function () { bar.hidden = true; try { localStorage.setItem('pasangTutup', '1'); } catch (e) {} };
+  window.addEventListener('appinstalled', function () { bar.hidden = true; });
+</script>
+</body>
+</html>
